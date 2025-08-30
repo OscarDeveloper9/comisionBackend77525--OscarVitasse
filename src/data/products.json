@@ -1,0 +1,55 @@
+[
+  {
+    "id": 1,
+    "status": true,
+    "title": "Producto nuevo",
+    "description": "Nuevo producto",
+    "code": "CODE3",
+    "price": 300,
+    "stock": 15,
+    "category": "Electrónica",
+    "thumbnails": [
+      "https://example.com/img3.jpg"
+    ]
+  },
+  {
+    "id": 2,
+    "status": true,
+    "title": "Producto nuevo",
+    "description": "Nuevo producto",
+    "code": "CODE3",
+    "price": 300,
+    "stock": 15,
+    "category": "Electrónic",
+    "thumbnails": [
+      "https://example.com/img3.jpg"
+    ]
+  },
+  {
+    "id": 3,
+    "title": "casaca U catolica",
+    "description": "",
+    "price": 1,
+    "thumbnail": "",
+    "code": "CODE-7a1a1a5f-2f5c-488d-a81f-4aa3dbfc9b351",
+    "stock": 0
+  },
+  {
+    "id": 4,
+    "title": "libro",
+    "description": "",
+    "price": 600,
+    "thumbnail": "",
+    "code": "CODE-2",
+    "stock": 0
+  },
+  {
+    "id": 5,
+    "title": "caja",
+    "description": "",
+    "price": 125,
+    "thumbnail": "https://via.placeholder.com/150",
+    "code": "CODE-5",
+    "stock": 1
+  }
+]
