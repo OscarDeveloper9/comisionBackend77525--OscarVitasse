@@ -1,45 +1,50 @@
-import { createServer } from "http";
-import { Server } from "socket.io";
-import app from "./app.js";
-import ProductManager from "./managers/ProductManager.js";
+import express from "express";
+import mongoose from "mongoose";
+import session from "express-session";
+import methodOverride from "method-override";
+import dotenv from "dotenv";
 
-const PORT = 8080;
+import viewsRouter from "./routes/views.routes.js";
+import cartsRouter from "./routes/carts.routes.js";
 
-// Servidor HTTP
-const httpServer = createServer(app);
+dotenv.config();
 
-// Socket.io
-const io = new Server(httpServer);
+const app = express();
+const PORT = process.env.PORT || 8080;
 
-// Instancia de ProductManager
-const productManager = new ProductManager("./src/data/products.json");
+// Middlewares
+app.use(express.json());
+app.use(express.urlencoded({ extended: true }));
+app.use(methodOverride("_method"));
+app.use(
+  session({
+    secret: process.env.SESSION_SECRET,
+    resave: false,
+    saveUninitialized: true,
+  })
+);
 
-// WebSockets
-io.on("connection", (socket) => {
-  console.log("🟢 Cliente conectado vía WebSocket");
+// Handlebars
+import { engine } from "express-handlebars";
+app.engine("handlebars", engine({ helpers: { multiply: (a, b) => a * b } }));
+app.set("view engine", "handlebars");
+import path from "path";
+import { fileURLToPath } from "url";
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+app.set("views", path.join(__dirname, "views"));
 
-  // Crear producto desde WS
-  socket.on("newProduct", async (product) => {
-    await productManager.addProduct(product);
-    io.emit("updateProducts", await productManager.getProducts());
-  });
+// Rutas
+app.use("/", viewsRouter);
+app.use("/api/carts", cartsRouter);
 
-  // Eliminar producto desde WS
-  socket.on("deleteProduct", async (id) => {
-    try {
-      await productManager.deleteProduct(parseInt(id));
-      io.emit("updateProducts", await productManager.getProducts());
-    } catch (error) {
-      console.error("❌ Error al eliminar producto:", error.message);
-    }
-  });
-
-  socket.on("disconnect", () => {
-    console.log("🔴 Cliente desconectado");
-  });
-});
-
-// Levantar servidor
-httpServer.listen(PORT, () => {
-  console.log(`✅ Servidor corriendo en http://localhost:${PORT}`);
-});
+// Conexión a MongoDB
+mongoose
+  .connect(process.env.MONGO_URL)
+  .then(() => {
+    console.log("✅ Conectado a MongoDB Atlas");
+    app.listen(PORT, () =>
+      console.log(`🚀 Servidor corriendo en http://localhost:${PORT}`)
+    );
+  })
+  .catch((err) => console.error("❌ Error al conectar MongoDB:", err));

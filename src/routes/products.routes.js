@@ -1,34 +1,54 @@
+// src/routes/products.routes.js
 import { Router } from "express";
-import ProductManager from "../managers/ProductManager.js";
+import Product from "../models/products.js";
 
-const productManager = new ProductManager("./src/data/products.json");
+const router = Router();
 
-export default (io) => {
-  const router = Router();
+router.get("/", async (req, res) => {
+  try {
+    let { limit = 9, page = 1, sort, query } = req.query;
 
-  // Crear producto vía HTTP
-  router.post("/", async (req, res) => {
-    try {
-      const newProduct = await productManager.addProduct(req.body);
-      // Emitimos a los sockets que hay un producto nuevo
-      io.emit("updateProducts", await productManager.getProducts());
-      res.status(201).json(newProduct);
-    } catch (error) {
-      res.status(500).json({ error: error.message });
+    limit = parseInt(limit);
+    page = parseInt(page);
+
+    const filter = {};
+    if (query) {
+      // Buscar por categoría o por disponibilidad (status)
+      if (query === "available") filter.status = true;
+      else if (query === "unavailable") filter.status = false;
+      else filter.category = query;
     }
-  });
 
-  // Eliminar producto vía HTTP
-  router.delete("/:pid", async (req, res) => {
-    try {
-      const pid = parseInt(req.params.pid);
-      await productManager.deleteProduct(pid);
-      io.emit("updateProducts", await productManager.getProducts());
-      res.json({ message: "Producto eliminado correctamente" });
-    } catch (error) {
-      res.status(500).json({ error: error.message });
+    const sortOption = {};
+    if (sort) {
+      if (sort === "asc") sortOption.price = 1;
+      if (sort === "desc") sortOption.price = -1;
     }
-  });
 
-  return router;
-};
+    const options = { page, limit, sort: sortOption, lean: true };
+
+    const result = await Product.paginate(filter, options); // <-- paginación mongoose-paginate
+
+    res.json({
+      status: "success",
+      payload: result.docs,
+      totalPages: result.totalPages,
+      prevPage: result.prevPage,
+      nextPage: result.nextPage,
+      page: result.page,
+      hasPrevPage: result.hasPrevPage,
+      hasNextPage: result.hasNextPage,
+      prevLink: result.hasPrevPage
+        ? `/api/products?limit=${limit}&page=${result.prevPage}`
+        : null,
+      nextLink: result.hasNextPage
+        ? `/api/products?limit=${limit}&page=${result.nextPage}`
+        : null,
+    });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ status: "error", error: error.message });
+  }
+});
+
+export default router;

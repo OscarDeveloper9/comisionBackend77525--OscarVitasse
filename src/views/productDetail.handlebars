@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <title>{{product.title}}</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/4.1.1/animate.min.css" />
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            background-color: #fcefee;
+            font-family: 'Poppins', sans-serif;
+        }
+
+        h1 {
+            text-align: center;
+            margin-top: 30px;
+            font-weight: 700;
+            color: #4a4a4a;
+            text-shadow: 2px 2px 5px rgba(255, 255, 255, 0.7);
+        }
+
+        .product-detail {
+            max-width: 700px;
+            margin: 40px auto;
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+            padding: 30px;
+        }
+
+        .product-image {
+            width: 100%;
+            height: auto;
+            border-radius: 10px;
+        }
+
+        .btn-primary {
+            background-color: #007bff;
+            border: none;
+        }
+
+        .btn-primary:hover {
+            background-color: #0056b3;
+        }
+
+        .back-btn {
+            display: block;
+            width: 200px;
+            margin: 20px auto 0;
+        }
+    </style>
+</head>
+
+<body>
+    <h1>Detalle del Producto</h1>
+
+    <div class="product-detail">
+        <img src="https://picsum.photos/700/400?random={{product._id}}" alt="{{product.title}}"
+            class="product-image mb-4">
+
+        <h2 class="mb-3">{{product.title}}</h2>
+        <p class="mb-2"><strong>Descripción:</strong> {{product.description}}</p>
+        <p class="mb-2"><strong>Categoría:</strong> {{product.category}}</p>
+        <p class="mb-2"><strong>Precio:</strong> ${{product.price}}</p>
+        <p class="mb-4"><strong>Disponibilidad:</strong> {{#if product.status}}Disponible{{else}}No disponible{{/if}}
+        </p>
+
+        {{#if product.status}}
+        <div class="input-group mb-3">
+            <span class="input-group-text">Cantidad</span>
+            <input type="number" class="form-control" id="quantityInput" value="1" min="1">
+        </div>
+        <button class="btn btn-primary w-100" id="addToCartBtn" data-product-id="{{product._id}}">Agregar al
+            carrito</button>
+        {{else}}
+        <div class="alert alert-warning">Este producto no está disponible actualmente.</div>
+        {{/if}}
+
+        <a href="/products" class="btn btn-info back-btn">⬅ Volver a Productos</a>
+    </div>
+
+    <!-- Ícono flotante del carrito -->
+    {{#if cartId}}
+    <a href="/carts/{{cartId}}" class="btn btn-warning position-fixed d-flex align-items-center justify-content-center"
+        style="bottom:20px; right:20px; width:60px; height:60px; border-radius:50%; font-size:1.2rem; box-shadow:0 4px 10px rgba(0,0,0,0.2);">
+        🛒<span id="cart-count" class="badge bg-danger ms-1">{{totalItems}}</span>
+    </a>
+    {{/if}}
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const cartId = "{{cartId}}";
+            const cartCount = document.getElementById('cart-count');
+            const btn = document.getElementById('addToCartBtn');
+
+            const addToCart = async () => {
+                const pid = btn.dataset.productId;
+                const quantity = parseInt(document.getElementById('quantityInput').value) || 1;
+
+                try {
+                    const res = await fetch(`/api/carts/${cartId}/products/${pid}`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ quantity })
+                    });
+
+                    if (!res.ok) throw new Error("Error al agregar al carrito");
+
+                    // ✅ Actualizar contador localmente
+                    let currentCount = parseInt(cartCount.textContent) || 0;
+                    cartCount.textContent = currentCount + quantity;
+
+                    // ✨ Animación visual al actualizar
+                    cartCount.classList.add('animate__animated', 'animate__bounce');
+                    setTimeout(() => cartCount.classList.remove('animate__animated', 'animate__bounce'), 500);
+
+                    Swal.fire({
+                        icon: 'success',
+                        title: '¡Agregado!',
+                        text: `${quantity} unidad(es) agregada(s) al carrito`,
+                        timer: 1500,
+                        showConfirmButton: false
+                    });
+
+                } catch (err) {
+                    console.error(err);
+                    Swal.fire({
+                        icon: 'error',
+                        title: 'Error',
+                        text: 'No se pudo agregar el producto al carrito'
+                    });
+                }
+            };
+
+            btn?.addEventListener('click', addToCart);
+        });
+    </script>
+</body>
+
+</html>
